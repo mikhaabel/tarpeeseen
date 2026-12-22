@@ -122,6 +122,10 @@ export default function AdminPage() {
       setLoginLoading(false);
       if (res.error) {
         setLoginError(res.error);
+      } else {
+        setLoginEmail("");
+        setLoginPassword("");
+        setLoginSent(false);
       }
       return;
     }
@@ -133,6 +137,14 @@ export default function AdminPage() {
     } else {
       setLoginSent(true);
     }
+  };
+
+  const handleSignOut = async () => {
+    setLoginEmail("");
+    setLoginPassword("");
+    setLoginSent(false);
+    setLoginError(null);
+    await signOut();
   };
 
   const handleAddNeed = async (e: React.FormEvent) => {
@@ -251,7 +263,11 @@ export default function AdminPage() {
               </p>
             </div>
           ) : (
-            <form onSubmit={handleLoginSubmit} className="mt-5 space-y-4">
+            <form
+              onSubmit={handleLoginSubmit}
+              autoComplete="off"
+              className="mt-5 space-y-4"
+            >
               <div>
                 <label className="block text-sm font-medium text-slate-700">
                   Järjestön sähköpostiosoite
@@ -261,6 +277,7 @@ export default function AdminPage() {
                   <input
                     type="email"
                     required
+                    autoComplete="off"
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(e.target.value)}
                     placeholder="nimi@jarjesto.fi"
@@ -279,6 +296,7 @@ export default function AdminPage() {
                     <input
                       type="password"
                       required
+                      autoComplete="new-password"
                       value={loginPassword}
                       onChange={(e) => setLoginPassword(e.target.value)}
                       placeholder="••••••••"
@@ -361,7 +379,7 @@ on conflict (user_id, org_id) do nothing;`}
             </button>
             <button
               type="button"
-              onClick={signOut}
+              onClick={handleSignOut}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
               <LogOut className="h-3.5 w-3.5" />
@@ -426,7 +444,7 @@ on conflict (user_id, org_id) do nothing;`}
           {isSupabaseMode && user && (
             <button
               type="button"
-              onClick={signOut}
+              onClick={handleSignOut}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
               <LogOut className="h-3.5 w-3.5" />
