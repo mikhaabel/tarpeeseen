@@ -11,7 +11,8 @@ export function Footer() {
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-6 text-xs text-slate-500 sm:flex-row sm:px-6">
         <p>
           <strong className="font-semibold text-slate-700">Tarpeeseen</strong> –
-          Paikallinen prototyyppi (Espoo). Testidata tallentuu selaimesi muistiin.
+          Paikallisten järjestöjen tarvelista. Testidata tallentuu selaimesi
+          muistiin ilman Supabase-yhteyttä.
         </p>
         <button
           type="button"

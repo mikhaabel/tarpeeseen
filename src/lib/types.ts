@@ -11,6 +11,12 @@ export type DeliveryMethod = "posti" | "dropoff";
 
 export type PledgeStatus = "promised" | "delivered" | "cancelled";
 
+export type OrganizationStatus =
+  | "pending"
+  | "verified"
+  | "rejected"
+  | "suspended";
+
 export interface Organization {
   id: string;
   name: string;
@@ -18,7 +24,7 @@ export interface Organization {
   district: string;
   address: string;
   postalCode: string;
-  municipality: "Espoo";
+  municipality: string;
   lat: number;
   lng: number;
   openingHours: string;
@@ -26,6 +32,7 @@ export interface Organization {
   description: string;
   postiContractId: string;
   verified: boolean;
+  status?: OrganizationStatus;
 }
 
 export interface NeedItem {
@@ -51,6 +58,9 @@ export interface Pledge {
   postiCode?: string;
   deliveryNote?: string;
   cancelToken?: string;
+  reminderSentAt?: string;
+  expiresAt?: string;
+  autoExpiredAt?: string;
   status: PledgeStatus;
   createdAt: string;
 }

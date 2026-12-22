@@ -86,7 +86,43 @@ export const ESPOO_ORGANIZATIONS: Organization[] = [
     postiContractId: "POSTI-ESPOO-508",
     verified: true,
   },
+  {
+    id: "org-helsinki-kallio",
+    name: "Kallion Korttelitupa ry",
+    yTunnus: "3129481-6",
+    district: "Kallio",
+    address: "Kolmas linja 14",
+    postalCode: "00530",
+    municipality: "Helsinki",
+    lat: 60.1842,
+    lng: 24.9502,
+    openingHours: "Ma–Pe 9:00–16:00",
+    contactEmail: "apu@kallionkorttelitupa.fi",
+    description:
+      "Kohtaamispaikka ja arjen tuki helsinkiläisille yksinasuville sekä pienituloisille perheille.",
+    postiContractId: "POSTI-HKI-102",
+    verified: true,
+  },
+  {
+    id: "org-vantaa-tikkurila",
+    name: "Tikkurilan Perhekeskus & Apu ry",
+    yTunnus: "2764193-9",
+    district: "Tikkurila",
+    address: "Asematie 11",
+    postalCode: "01300",
+    municipality: "Vantaa",
+    lat: 60.2923,
+    lng: 25.0422,
+    openingHours: "Ti–Pe 10:00–17:00",
+    contactEmail: "lahjoitukset@tikkurilanapu.fi",
+    description:
+      "Vantaalaisten lapsiperheiden vaate- ja tarviketuki Tikkurilan aseman läheisyydessä.",
+    postiContractId: "POSTI-VNT-204",
+    verified: true,
+  },
 ];
+
+export const INITIAL_ORGANIZATIONS = ESPOO_ORGANIZATIONS;
 
 export const INITIAL_NEEDS: NeedItem[] = [
   {
@@ -184,6 +220,30 @@ export const INITIAL_NEEDS: NeedItem[] = [
     quantityPromised: 10,
     urgency: "normal",
     createdAt: "2026-12-05T08:00:00Z",
+  },
+  {
+    id: "need-9",
+    orgId: "org-helsinki-kallio",
+    title: "Termospullot ja lämpimät huovat",
+    description:
+      "Etsimme puhtaita villahuopia ja toimivia termospulloja talvi-iltojen jakeluun Kalliossa.",
+    category: "Kodin tarvikkeet",
+    quantityNeeded: 12,
+    quantityPromised: 3,
+    urgency: "urgent",
+    createdAt: "2026-12-08T07:30:00Z",
+  },
+  {
+    id: "need-10",
+    orgId: "org-vantaa-tikkurila",
+    title: "Koulureput ja penaali-setit alakoululaisille",
+    description:
+      "Ehjiä, siistejä reppuja ja peruskoulutarvikkeita kevätlukukaudelle vantaalaisille perheille.",
+    category: "Lastentarvikkeet",
+    quantityNeeded: 10,
+    quantityPromised: 2,
+    urgency: "normal",
+    createdAt: "2026-12-07T15:00:00Z",
   },
 ];
 

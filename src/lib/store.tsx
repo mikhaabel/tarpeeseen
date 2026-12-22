@@ -9,7 +9,7 @@ import React, {
 } from "react";
 import type { User } from "@supabase/supabase-js";
 import {
-  ESPOO_ORGANIZATIONS,
+  INITIAL_ORGANIZATIONS,
   INITIAL_NEEDS,
   INITIAL_PLEDGES,
   INITIAL_POSTI_CODES,
@@ -86,6 +86,18 @@ function generatePostiCode(): string {
 }
 
 function mapOrgRow(row: Record<string, unknown>): Organization {
+  const verified = Boolean(row.verified);
+  const rawStatus = row.status;
+  const status: Organization["status"] =
+    rawStatus === "pending" ||
+    rawStatus === "verified" ||
+    rawStatus === "rejected" ||
+    rawStatus === "suspended"
+      ? rawStatus
+      : verified
+      ? "verified"
+      : "pending";
+
   return {
     id: String(row.id),
     name: String(row.name),
@@ -93,14 +105,15 @@ function mapOrgRow(row: Record<string, unknown>): Organization {
     district: String(row.district),
     address: String(row.address),
     postalCode: String(row.postal_code),
-    municipality: "Espoo",
+    municipality: String(row.municipality ?? "Espoo"),
     lat: Number(row.lat),
     lng: Number(row.lng),
     openingHours: String(row.opening_hours),
     contactEmail: String(row.contact_email),
     description: String(row.description),
     postiContractId: String(row.posti_contract_id),
-    verified: Boolean(row.verified),
+    verified,
+    status,
   };
 }
 
@@ -130,6 +143,13 @@ function mapPledgeRow(row: Record<string, unknown>): Pledge {
     postiCode: row.posti_code ? String(row.posti_code) : undefined,
     deliveryNote: row.delivery_note ? String(row.delivery_note) : undefined,
     cancelToken: row.cancel_token ? String(row.cancel_token) : undefined,
+    reminderSentAt: row.reminder_sent_at
+      ? String(row.reminder_sent_at)
+      : undefined,
+    expiresAt: row.expires_at ? String(row.expires_at) : undefined,
+    autoExpiredAt: row.auto_expired_at
+      ? String(row.auto_expired_at)
+      : undefined,
     status: row.status as Pledge["status"],
     createdAt: String(row.created_at),
   };
@@ -151,8 +171,9 @@ export function TarpeeseenProvider({
 }: {
   children: React.ReactNode;
 }) {
-  const [organizations, setOrganizations] =
-    useState<Organization[]>(ESPOO_ORGANIZATIONS);
+  const [organizations, setOrganizations] = useState<Organization[]>(
+    INITIAL_ORGANIZATIONS
+  );
   const [needs, setNeeds] = useState<NeedItem[]>(INITIAL_NEEDS);
   const [pledges, setPledges] = useState<Pledge[]>(INITIAL_PLEDGES);
   const [postiCodes, setPostiCodes] =
@@ -170,7 +191,11 @@ export function TarpeeseenProvider({
       setDataError(null);
 
       const [orgsRes, needsRes] = await Promise.all([
-        supabase.from("organizations").select("*").order("district"),
+        supabase
+          .from("organizations")
+          .select("*")
+          .order("municipality")
+          .order("district"),
         supabase
           .from("needs")
           .select("*")

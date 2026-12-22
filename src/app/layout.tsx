@@ -6,9 +6,9 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 
 export const metadata: Metadata = {
-  title: "Tarpeeseen – Espoon järjestöjen tarvelista",
+  title: "Tarpeeseen – Paikallisten järjestöjen tarvelista",
   description:
-    "Auta lähellä asuvia: katso mitä espoolaiset järjestöt tarvitsevat juuri nyt ja lupaa toimittaa se helposti Postin kautta tai viemällä paikan päälle.",
+    "Auta lähellä asuvia: katso mitä paikalliset järjestöt tarvitsevat juuri nyt ja lupaa toimittaa se helposti Postin kautta tai viemällä paikan päälle.",
 };
 
 export default function RootLayout({

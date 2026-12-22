@@ -84,7 +84,7 @@ export default function EspooMap({
         .bindPopup(
           `<div style="font-family: sans-serif; min-width: 180px;">
             <strong style="font-size: 13px; color: #0f172a;">${org.name}</strong><br/>
-            <span style="font-size: 12px; color: #475569;">${org.address}, ${org.postalCode} Espoo</span><br/>
+            <span style="font-size: 12px; color: #475569;">${org.address}, ${org.postalCode} ${org.municipality}</span><br/>
             <span style="font-size: 11px; color: #047857; font-weight: 600;">Avoimia tarpeita: ${count}</span>
           </div>`
         );
@@ -96,6 +96,23 @@ export default function EspooMap({
       markersRef.current.set(org.id, marker);
     });
   }, [organizations, selectedOrgId, openNeedCounts, onSelectOrg]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || organizations.length === 0) return;
+
+    if (organizations.length === 1) {
+      map.setView([organizations[0].lat, organizations[0].lng], 13, {
+        animate: true,
+      });
+      return;
+    }
+
+    const bounds = L.latLngBounds(
+      organizations.map((org) => [org.lat, org.lng] as [number, number])
+    );
+    map.fitBounds(bounds, { padding: [40, 40], maxZoom: 13 });
+  }, [organizations]);
 
   useEffect(() => {
     const map = mapRef.current;

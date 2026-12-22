@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Search,
   AlertCircle,
@@ -25,8 +26,26 @@ const CATEGORIES: ("Kaikki" | NeedCategory)[] = [
   "Kodin tarvikkeet",
 ];
 
-export default function HomePage() {
+function HomePageContent() {
   const { organizations, needs } = useTarpeeseen();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const municipalities = useMemo(() => {
+    const unique = Array.from(
+      new Set(organizations.map((o) => o.municipality).filter(Boolean))
+    ).sort((a, b) => a.localeCompare(b, "fi"));
+    return ["Kaikki", ...unique];
+  }, [organizations]);
+
+  const rawKunta = searchParams.get("kunta")?.trim().toLowerCase() ?? "";
+  const selectedMunicipality = useMemo(() => {
+    if (!rawKunta || rawKunta === "kaikki") return "Kaikki";
+    return (
+      municipalities.find((m) => m.toLowerCase() === rawKunta) ?? "Kaikki"
+    );
+  }, [rawKunta, municipalities]);
 
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<
@@ -36,14 +55,35 @@ export default function HomePage() {
   const [onlyUrgent, setOnlyUrgent] = useState(false);
   const [activeNeed, setActiveNeed] = useState<NeedItem | null>(null);
 
+  const handleMunicipalityChange = (nextMunicipality: string) => {
+    setSelectedDistrict("Kaikki");
+    const params = new URLSearchParams(searchParams.toString());
+    if (nextMunicipality === "Kaikki") {
+      params.delete("kunta");
+    } else {
+      params.set("kunta", nextMunicipality.toLowerCase());
+    }
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, {
+      scroll: false,
+    });
+  };
+
   const orgById = useMemo(() => {
     const map = new Map(organizations.map((o) => [o.id, o]));
     return map;
   }, [organizations]);
 
   const districts = useMemo(() => {
-    return ["Kaikki", ...organizations.map((o) => o.district)];
-  }, [organizations]);
+    const scopedOrgs =
+      selectedMunicipality === "Kaikki"
+        ? organizations
+        : organizations.filter((o) => o.municipality === selectedMunicipality);
+    const unique = Array.from(new Set(scopedOrgs.map((o) => o.district))).sort(
+      (a, b) => a.localeCompare(b, "fi")
+    );
+    return ["Kaikki", ...unique];
+  }, [organizations, selectedMunicipality]);
 
   const filteredNeeds = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -51,6 +91,11 @@ export default function HomePage() {
       .filter((item) => {
         const org = orgById.get(item.orgId);
         if (!org) return false;
+        if (
+          selectedMunicipality !== "Kaikki" &&
+          org.municipality !== selectedMunicipality
+        )
+          return false;
         if (selectedCategory !== "Kaikki" && item.category !== selectedCategory)
           return false;
         if (selectedDistrict !== "Kaikki" && org.district !== selectedDistrict)
@@ -58,7 +103,7 @@ export default function HomePage() {
         if (onlyUrgent && item.urgency !== "urgent") return false;
         if (q) {
           const haystack =
-            `${item.title} ${item.description} ${org.name} ${org.district}`.toLowerCase();
+            `${item.title} ${item.description} ${org.name} ${org.district} ${org.municipality}`.toLowerCase();
           if (!haystack.includes(q)) return false;
         }
         return true;
@@ -72,21 +117,45 @@ export default function HomePage() {
         if (b.urgency === "urgent" && a.urgency !== "urgent") return 1;
         return 0;
       });
-  }, [needs, orgById, selectedCategory, selectedDistrict, onlyUrgent, search]);
+  }, [
+    needs,
+    orgById,
+    selectedMunicipality,
+    selectedCategory,
+    selectedDistrict,
+    onlyUrgent,
+    search,
+  ]);
 
   const stats = useMemo(() => {
-    const totalNeeded = needs.reduce((sum, n) => sum + n.quantityNeeded, 0);
-    const totalPromised = needs.reduce(
+    const scopedNeeds =
+      selectedMunicipality === "Kaikki"
+        ? needs
+        : needs.filter(
+            (n) => orgById.get(n.orgId)?.municipality === selectedMunicipality
+          );
+    const totalNeeded = scopedNeeds.reduce(
+      (sum, n) => sum + n.quantityNeeded,
+      0
+    );
+    const totalPromised = scopedNeeds.reduce(
       (sum, n) => sum + Math.min(n.quantityPromised, n.quantityNeeded),
       0
     );
-    const urgentCount = needs.filter(
+    const urgentCount = scopedNeeds.filter(
       (n) => n.urgency === "urgent" && n.quantityPromised < n.quantityNeeded
     ).length;
     return { totalNeeded, totalPromised, urgentCount };
-  }, [needs]);
+  }, [needs, orgById, selectedMunicipality]);
 
   const activeOrg = activeNeed ? orgById.get(activeNeed.orgId) : undefined;
+  const areaLabel =
+    selectedMunicipality === "Kaikki" ? "Suomessa" : selectedMunicipality;
+  const scopedOrgCount =
+    selectedMunicipality === "Kaikki"
+      ? organizations.length
+      : organizations.filter((o) => o.municipality === selectedMunicipality)
+          .length;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
@@ -96,10 +165,13 @@ export default function HomePage() {
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold backdrop-blur-xs">
               <MapPin className="h-3.5 w-3.5" />
-              Espoon pilotti • {organizations.length} varmennettua järjestöä
+              {selectedMunicipality === "Kaikki"
+                ? `${municipalities.length - 1} paikkakuntaa`
+                : selectedMunicipality}{" "}
+              • {scopedOrgCount} varmennettua järjestöä
             </div>
             <h1 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
-              Auta lähellä – toimita juuri sitä, mitä Espoossa nyt tarvitaan
+              Auta lähellä – toimita juuri sitä, mitä nyt tarvitaan
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-emerald-50 sm:text-base">
               Järjestöt ilmoittavat puuttuvat tarvikkeet reaaliajassa. Voit
@@ -111,11 +183,15 @@ export default function HomePage() {
             </p>
             <div className="mt-4 flex flex-wrap gap-3">
               <Link
-                href="/kartta"
+                href={
+                  selectedMunicipality === "Kaikki"
+                    ? "/kartta"
+                    : `/kartta?kunta=${encodeURIComponent(selectedMunicipality.toLowerCase())}`
+                }
                 className="inline-flex items-center gap-1.5 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-emerald-900 shadow-xs transition-colors hover:bg-emerald-50"
               >
                 <MapPin className="h-4 w-4" />
-                Katso Espoon toimipisteet kartalla
+                Katso toimipisteet kartalla
               </Link>
               <Link
                 href="/hallinta"
@@ -162,6 +238,19 @@ export default function HomePage() {
 
           <div className="flex flex-wrap items-center gap-2.5">
             <select
+              value={selectedMunicipality}
+              onChange={(e) => handleMunicipalityChange(e.target.value)}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-emerald-600 focus:outline-none"
+              aria-label="Suodata paikkakunnan mukaan"
+            >
+              {municipalities.map((m) => (
+                <option key={m} value={m}>
+                  {m === "Kaikki" ? "Kaikki paikkakunnat" : m}
+                </option>
+              ))}
+            </select>
+
+            <select
               value={selectedDistrict}
               onChange={(e) => setSelectedDistrict(e.target.value)}
               className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-emerald-600 focus:outline-none"
@@ -169,7 +258,11 @@ export default function HomePage() {
             >
               {districts.map((d) => (
                 <option key={d} value={d}>
-                  {d === "Kaikki" ? "Kaikki Espoon alueet" : d}
+                  {d === "Kaikki"
+                    ? selectedMunicipality === "Kaikki"
+                      ? "Kaikki alueet"
+                      : `Kaikki alueet (${selectedMunicipality})`
+                    : d}
                 </option>
               ))}
             </select>
@@ -211,7 +304,7 @@ export default function HomePage() {
       <section className="mt-6">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-bold text-slate-900">
-            Ajankohtaiset tarpeet Espoossa ({filteredNeeds.length})
+            Ajankohtaiset tarpeet ({areaLabel}) ({filteredNeeds.length})
           </h2>
         </div>
 
@@ -271,7 +364,9 @@ export default function HomePage() {
                         )}
                       </div>
                       <span className="text-xs font-medium text-slate-500">
-                        {org.district}
+                        {selectedMunicipality === "Kaikki"
+                          ? `${org.district}, ${org.municipality}`
+                          : org.district}
                       </span>
                     </div>
 
@@ -355,5 +450,19 @@ export default function HomePage() {
         />
       )}
     </div>
+  );
+}
+
+export default function HomePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-6xl px-4 py-12 text-center text-sm text-slate-500">
+          Ladataan tarvelistaa...
+        </div>
+      }
+    >
+      <HomePageContent />
+    </Suspense>
   );
 }
