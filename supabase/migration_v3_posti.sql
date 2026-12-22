@@ -13,6 +13,8 @@ create table if not exists public.posti_codes (
 
 alter table public.posti_codes enable row level security;
 
+grant select, insert, delete on public.posti_codes to authenticated;
+
 create policy "Org members can view their posti codes"
   on public.posti_codes for select
   using (public.is_org_member(org_id));

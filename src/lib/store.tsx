@@ -54,9 +54,15 @@ interface TarpeeseenContextValue {
   postiCodes: PostiCodeItem[];
   isHydrated: boolean;
   isSupabaseMode: boolean;
+  dataError: string | null;
   user: User | null;
   memberOrgIds: string[];
+  refreshData: () => Promise<void>;
   signInWithMagicLink: (email: string) => Promise<{ error?: string }>;
+  signInWithPassword: (
+    email: string,
+    password: string
+  ) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
   createPledge: (input: CreatePledgeInput) => Promise<Pledge>;
   addNeed: (input: AddNeedInput) => Promise<NeedItem>;
@@ -152,6 +158,7 @@ export function TarpeeseenProvider({
   const [postiCodes, setPostiCodes] =
     useState<PostiCodeItem[]>(INITIAL_POSTI_CODES);
   const [isHydrated, setIsHydrated] = useState(false);
+  const [dataError, setDataError] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [memberOrgIds, setMemberOrgIds] = useState<string[]>([]);
 
@@ -160,6 +167,7 @@ export function TarpeeseenProvider({
   const loadSupabaseData = useCallback(
     async (currentUser: User | null) => {
       if (!supabase) return;
+      setDataError(null);
 
       const [orgsRes, needsRes] = await Promise.all([
         supabase.from("organizations").select("*").order("district"),
@@ -169,10 +177,15 @@ export function TarpeeseenProvider({
           .order("created_at", { ascending: false }),
       ]);
 
-      if (orgsRes.data && orgsRes.data.length > 0) {
+      if (orgsRes.error) {
+        setDataError(`organizations: ${orgsRes.error.message}`);
+      } else if (orgsRes.data && orgsRes.data.length > 0) {
         setOrganizations(orgsRes.data.map(mapOrgRow));
       }
-      if (needsRes.data) {
+
+      if (needsRes.error) {
+        setDataError(`needs: ${needsRes.error.message}`);
+      } else if (needsRes.data) {
         setNeeds(needsRes.data.map(mapNeedRow));
       }
 
@@ -192,6 +205,9 @@ export function TarpeeseenProvider({
             .order("created_at", { ascending: true }),
         ]);
 
+        if (membersRes.error) {
+          setDataError(`org_members: ${membersRes.error.message}`);
+        }
         setMemberOrgIds(
           membersRes.data?.map((m) => String(m.org_id)) ?? []
         );
@@ -207,6 +223,14 @@ export function TarpeeseenProvider({
     },
     [supabase]
   );
+
+  const refreshData = useCallback(async () => {
+    if (!supabase) return;
+    const { data } = await supabase.auth.getUser();
+    const currentUser = data.user ?? null;
+    setUser(currentUser);
+    await loadSupabaseData(currentUser);
+  }, [supabase, loadSupabaseData]);
 
   useEffect(() => {
     if (!supabase) {
@@ -273,6 +297,20 @@ export function TarpeeseenProvider({
       options: { emailRedirectTo: redirectTo },
     });
 
+    if (error) {
+      return { error: error.message };
+    }
+    return {};
+  };
+
+  const signInWithPassword = async (email: string, password: string) => {
+    if (!supabase) {
+      return { error: "Supabase ei ole vielä kytketty." };
+    }
+    const { error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
     if (error) {
       return { error: error.message };
     }
@@ -559,9 +597,12 @@ export function TarpeeseenProvider({
         postiCodes,
         isHydrated,
         isSupabaseMode: isSupabaseConfigured,
+        dataError,
         user,
         memberOrgIds,
+        refreshData,
         signInWithMagicLink,
+        signInWithPassword,
         signOut,
         createPledge,
         addNeed,

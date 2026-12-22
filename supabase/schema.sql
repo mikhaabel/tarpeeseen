@@ -64,6 +64,14 @@ alter table public.org_members enable row level security;
 alter table public.needs enable row level security;
 alter table public.pledges enable row level security;
 
+-- Grant table privileges to Supabase roles (RLS controls row access)
+grant select on public.organizations to anon, authenticated;
+grant update on public.organizations to authenticated;
+grant select on public.org_members to authenticated;
+grant select on public.needs to anon, authenticated;
+grant insert, update, delete on public.needs to authenticated;
+grant select, update on public.pledges to authenticated;
+
 -- Helper function: check if current user belongs to org_id
 create or replace function public.is_org_member(target_org_id text)
 returns boolean

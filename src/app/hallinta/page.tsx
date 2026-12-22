@@ -16,6 +16,8 @@ import {
   ShieldAlert,
   Trash2,
   AlertTriangle,
+  RefreshCw,
+  Lock,
 } from "lucide-react";
 import { useTarpeeseen } from "@/lib/store";
 import { NeedCategory, NeedUrgency } from "@/lib/types";
@@ -34,10 +36,14 @@ export default function AdminPage() {
     needs,
     pledges,
     postiCodes,
+    isHydrated,
     isSupabaseMode,
+    dataError,
     user,
     memberOrgIds,
+    refreshData,
     signInWithMagicLink,
+    signInWithPassword,
     signOut,
     addNeed,
     addPostiCodes,
@@ -59,7 +65,9 @@ export default function AdminPage() {
     "";
 
   // Login form state
+  const [loginMode, setLoginMode] = useState<"password" | "magic">("password");
   const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
   const [loginSent, setLoginSent] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [loginLoading, setLoginLoading] = useState(false);
@@ -103,11 +111,21 @@ export default function AdminPage() {
     [needs]
   );
 
-  const handleMagicLink = async (e: React.FormEvent) => {
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!loginEmail.trim()) return;
     setLoginLoading(true);
     setLoginError(null);
+
+    if (loginMode === "password") {
+      const res = await signInWithPassword(loginEmail, loginPassword);
+      setLoginLoading(false);
+      if (res.error) {
+        setLoginError(res.error);
+      }
+      return;
+    }
+
     const res = await signInWithMagicLink(loginEmail);
     setLoginLoading(false);
     if (res.error) {
@@ -166,6 +184,15 @@ export default function AdminPage() {
     }
   };
 
+  // Supabase mode: loading initial session and memberships
+  if (isSupabaseMode && !isHydrated) {
+    return (
+      <div className="mx-auto max-w-md px-4 py-12 text-center text-sm text-slate-500">
+        Ladataan järjestön tietoja...
+      </div>
+    );
+  }
+
   // Supabase mode: not signed in
   if (isSupabaseMode && !user) {
     return (
@@ -178,9 +205,42 @@ export default function AdminPage() {
             Järjestön kirjautuminen
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Kirjaudu sisään sähköpostilinkillä (Magic Link) hallitaksesi
-            järjestösi tarpeita ja saapuvia lahjoituslupauksia.
+            Kirjaudu sisään hallitaksesi järjestösi tarpeita ja saapuvia
+            lahjoituslupauksia.
           </p>
+
+          <div className="mt-4 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 text-xs font-semibold">
+            <button
+              type="button"
+              onClick={() => {
+                setLoginMode("password");
+                setLoginError(null);
+                setLoginSent(false);
+              }}
+              className={`rounded-md py-1.5 transition-colors ${
+                loginMode === "password"
+                  ? "bg-white text-slate-900 shadow-2xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              Salasanalla
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLoginMode("magic");
+                setLoginError(null);
+                setLoginSent(false);
+              }}
+              className={`rounded-md py-1.5 transition-colors ${
+                loginMode === "magic"
+                  ? "bg-white text-slate-900 shadow-2xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              Magic Link
+            </button>
+          </div>
 
           {loginSent ? (
             <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
@@ -191,7 +251,7 @@ export default function AdminPage() {
               </p>
             </div>
           ) : (
-            <form onSubmit={handleMagicLink} className="mt-5 space-y-4">
+            <form onSubmit={handleLoginSubmit} className="mt-5 space-y-4">
               <div>
                 <label className="block text-sm font-medium text-slate-700">
                   Järjestön sähköpostiosoite
@@ -209,6 +269,25 @@ export default function AdminPage() {
                 </div>
               </div>
 
+              {loginMode === "password" && (
+                <div>
+                  <label className="block text-sm font-medium text-slate-700">
+                    Salasana
+                  </label>
+                  <div className="relative mt-1">
+                    <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="password"
+                      required
+                      value={loginPassword}
+                      onChange={(e) => setLoginPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
+                    />
+                  </div>
+                </div>
+              )}
+
               {loginError && (
                 <p className="rounded-lg bg-red-50 p-2.5 text-xs font-medium text-red-700">
                   {loginError}
@@ -220,7 +299,11 @@ export default function AdminPage() {
                 disabled={loginLoading}
                 className="w-full rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-emerald-800 disabled:opacity-60"
               >
-                {loginLoading ? "Lähetetään..." : "Lähetä kirjautumislinkki"}
+                {loginLoading
+                  ? "Kirjaudutaan..."
+                  : loginMode === "password"
+                  ? "Kirjaudu sisään"
+                  : "Lähetä kirjautumislinkki"}
               </button>
             </form>
           )}
@@ -241,25 +324,50 @@ export default function AdminPage() {
             </h1>
           </div>
           <p className="mt-2 text-sm text-slate-600">
-            Olet kirjautunut sisään tunnuksella <strong>{user.email}</strong>,
-            mutta tililläsi ei ole vielä jäsenyyttä yhdessäkään järjestössä.
+            Olet kirjautunut sisään tunnuksella <strong>{user.email}</strong>{" "}
+            (<code className="text-xs">{user.id}</code>), mutta tililläsi ei
+            ole vielä jäsenyyttä yhdessäkään järjestössä.
           </p>
+          {dataError && (
+            <div className="mt-3 rounded-lg bg-red-50 p-3 text-xs font-medium text-red-700">
+              Tietokantavirhe: {dataError}
+            </div>
+          )}
+          {memberOrgIds.length > 0 && (
+            <div className="mt-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
+              Löydetyt jäsenyydet: <code>{memberOrgIds.join(", ")}</code> –
+              varmista, että vastaava <code>id</code> löytyy myös{" "}
+              <code>organizations</code>-taulusta (aja{" "}
+              <code>supabase/seed.sql</code>).
+            </div>
+          )}
           <p className="mt-3 text-xs text-slate-500">
             Yhdistä käyttäjä järjestöön ajamalla tämä SQL-komento Supabasen SQL
             Editorissa:
           </p>
           <pre className="mt-2 overflow-x-auto rounded-lg bg-slate-900 p-3 text-xs text-emerald-300">
 {`insert into public.org_members (user_id, org_id, role)
-values ('${user.id}', 'org-leppavaara', 'admin');`}
+values ('${user.id}', 'org-leppavaara', 'admin')
+on conflict (user_id, org_id) do nothing;`}
           </pre>
-          <button
-            type="button"
-            onClick={signOut}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            Kirjaudu ulos
-          </button>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => refreshData()}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              Tarkista jäsenyys uudelleen
+            </button>
+            <button
+              type="button"
+              onClick={signOut}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              Kirjaudu ulos
+            </button>
+          </div>
         </div>
       </div>
     );
