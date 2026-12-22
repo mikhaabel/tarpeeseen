@@ -73,3 +73,27 @@ export interface PostiCodeItem {
   pledgeId?: string;
   createdAt: string;
 }
+
+export type ApplicationStatus = "pending" | "approved" | "rejected";
+
+export interface OrganizationApplication {
+  id: string;
+  name: string;
+  yTunnus: string;
+  municipality: string;
+  district: string;
+  address: string;
+  postalCode: string;
+  lat?: number;
+  lng?: number;
+  openingHours: string;
+  contactEmail: string;
+  applicantEmail: string;
+  description: string;
+  postiContractId?: string;
+  status: ApplicationStatus;
+  rejectionReason?: string;
+  reviewedAt?: string;
+  createdOrgId?: string;
+  createdAt: string;
+}

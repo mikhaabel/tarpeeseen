@@ -1,4 +1,10 @@
-import { NeedItem, Organization, Pledge, PostiCodeItem } from "./types";
+import {
+  NeedItem,
+  Organization,
+  OrganizationApplication,
+  Pledge,
+  PostiCodeItem,
+} from "./types";
 
 export const ESPOO_ORGANIZATIONS: Organization[] = [
   {
@@ -330,5 +336,27 @@ export const INITIAL_POSTI_CODES: PostiCodeItem[] = [
     code: "HP-7720-1193",
     status: "available",
     createdAt: "2026-12-08T08:10:00Z",
+  },
+];
+
+export const INITIAL_APPLICATIONS: OrganizationApplication[] = [
+  {
+    id: "app-demo-1",
+    name: "Lauttasaaren Lähimmäisapu ry",
+    yTunnus: "3054192-7",
+    municipality: "Helsinki",
+    district: "Lauttasaari",
+    address: "Lauttasaarentie 28",
+    postalCode: "00200",
+    lat: 60.1588,
+    lng: 24.8774,
+    openingHours: "Ti–To 10:00–16:00",
+    contactEmail: "info@lauttasaarenapu.fi",
+    applicantEmail: "pj@lauttasaarenapu.fi",
+    description:
+      "Vapaaehtoisvoimin toimiva paikallisyhdistys, joka välittää lasten vaatteita ja kodin perustarvikkeita Lauttasaaressa.",
+    postiContractId: "",
+    status: "pending",
+    createdAt: "2026-12-21T10:15:00Z",
   },
 ];
